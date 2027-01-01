@@ -4,6 +4,7 @@ import {
   MIN_RUBY_VERSION,
   cacheKeyPrefix,
   dataCacheKey,
+  installationCacheDirName,
   installationCacheKey,
   isSupportedRubyVersion,
   parseFontsInput,
@@ -165,12 +166,42 @@ describe("cache keys", () => {
     const prefix = cacheKeyPrefix("3.0.72", "Linux", "ARM64");
     assert.equal(prefix, "fontist-3.0.72-Linux-ARM64");
     assert.equal(
-      installationCacheKey(prefix),
-      "fontist-3.0.72-Linux-ARM64-installation",
-    );
-    assert.equal(
       dataCacheKey(prefix, "abc123"),
       "fontist-3.0.72-Linux-ARM64-data-abc123",
+    );
+  });
+
+  it("isolates installation caches by runner image and Ruby version", () => {
+    const a = installationCacheKey(
+      "3.0.72",
+      "Linux",
+      "X64",
+      "ubuntu24",
+      "3.3.14",
+    );
+    const b = installationCacheKey(
+      "3.0.72",
+      "Linux",
+      "X64",
+      "ubuntu26",
+      "3.3.8",
+    );
+    assert.equal(
+      a,
+      "fontist-3.0.72-Linux-X64-ubuntu24-ruby-3.3.14-installation",
+    );
+    assert.notEqual(a, b);
+
+    const dir = installationCacheDirName(
+      "3.0.72",
+      "Linux",
+      "X64",
+      "ubuntu 24/arm",
+      "3.3.14",
+    );
+    assert.equal(
+      dir,
+      "setup-fontist-installation-3.0.72-Linux-X64-ubuntu-24-arm-ruby-3.3.14",
     );
   });
 });

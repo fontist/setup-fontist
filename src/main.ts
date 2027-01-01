@@ -11,6 +11,7 @@ import {
   MIN_RUBY_VERSION,
   cacheKeyPrefix,
   dataCacheKey,
+  installationCacheDirName,
   installationCacheKey,
   isSupportedRubyVersion,
   parseFontsInput,
@@ -39,7 +40,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-async function ensureSupportedRuby(): Promise<void> {
+async function ensureSupportedRuby(): Promise<string> {
   let output: string;
   try {
     ({ stdout: output } = await $`ruby --version`);
@@ -82,6 +83,7 @@ async function ensureSupportedRuby(): Promise<void> {
   }
 
   core.info(`Found Ruby ${version} (minimum required: ${MIN_RUBY_VERSION})`);
+  return version;
 }
 
 /**
@@ -199,7 +201,7 @@ async function installFontist(
 async function run(): Promise<void> {
   process.env.GIT_TERMINAL_PROMPT ??= "0";
 
-  await ensureSupportedRuby();
+  const rubyVersion = await ensureSupportedRuby();
 
   const githubToken = core.getInput("github-token");
   configureGitAuth(githubToken);
@@ -219,14 +221,27 @@ async function run(): Promise<void> {
   const runnerTemp = requireEnv("RUNNER_TEMP");
   const runnerOs = process.env.RUNNER_OS || process.platform;
   const runnerArch = process.env.RUNNER_ARCH || process.arch;
+  const runnerImage = process.env.ImageOS || runnerOs;
   const homeDir = homedir();
   const fontistDataDir = join(homeDir, ".fontist");
   const workflowCache = core.getBooleanInput("cache");
   const keyPrefix = cacheKeyPrefix(version, runnerOs, runnerArch);
-  const installCacheKey = installationCacheKey(keyPrefix);
+  const installCacheKey = installationCacheKey(
+    version,
+    runnerOs,
+    runnerArch,
+    runnerImage,
+    rubyVersion,
+  );
   const installCacheDir = join(
     runnerTemp,
-    `setup-fontist-installation-${version}-${runnerArch}`,
+    installationCacheDirName(
+      version,
+      runnerOs,
+      runnerArch,
+      runnerImage,
+      rubyVersion,
+    ),
   );
 
   let found = tc.find("fontist", version);

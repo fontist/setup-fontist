@@ -190,7 +190,7 @@ If no files match the globs, `~/.fontist` is not cached (the Fontist installatio
 ## Caching behavior
 
 1. **Runner tool cache (`$RUNNER_TOOL_CACHE`)** — reused within the same job and on persistent self-hosted runners.
-2. **Workflow cache (installation)** — keyed by Fontist version, operating system and architecture (`fontist-<version>-<os>-<arch>-installation`). Restored in later jobs and workflow runs before falling back to `gem install`.
+2. **Workflow cache (installation)** — keyed by Fontist version, operating system, architecture, runner image (`ImageOS`) and Ruby version (`fontist-<version>-<os>-<arch>-<image>-ruby-<ruby>-installation`). Restored in later jobs and workflow runs before falling back to `gem install`. Including the runner image and Ruby version prevents native gem installations from being reused across incompatible environments.
 3. **Workflow cache (`~/.fontist`)** — keyed by Fontist version, OS, architecture and the hash of `cache-dependency-path`; saved by the action's `post` step.
 
 If cache restore or save fails, the action logs a warning and continues with a fresh installation.
@@ -244,7 +244,7 @@ See [issue #17](https://github.com/fontist/setup-fontist/issues/17) for details.
 
 - `cache-dependency-path` globs are evaluated in the workspace. If no files match, `~/.fontist` is not cached.
 - Workflow caches are scoped to a branch/ref and key; caches saved on one branch may not be visible to another.
-- Installation cache keys include OS and architecture, so cross-platform caches are intentionally separate.
+- Installation cache keys include the OS, architecture, runner image and Ruby version, so incompatible environments are kept separate.
 - A cache save for an existing key is skipped or logged as informational; this does not affect the job.
 
 ## Self-hosted runner and Node.js runtime

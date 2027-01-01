@@ -130,8 +130,34 @@ export function cacheKeyPrefix(
   return `fontist-${version}-${os}-${arch}`;
 }
 
-export function installationCacheKey(prefix: string): string {
-  return `${prefix}-installation`;
+function cacheSegment(value: string): string {
+  return value.replace(/[^A-Za-z0-9._-]+/g, "-");
+}
+
+export function installationCacheKey(
+  version: string,
+  os: string,
+  arch: string,
+  image: string,
+  rubyVersion: string,
+): string {
+  return (
+    `${cacheKeyPrefix(version, os, arch)}-${cacheSegment(image)}` +
+    `-ruby-${cacheSegment(rubyVersion)}-installation`
+  );
+}
+
+export function installationCacheDirName(
+  version: string,
+  os: string,
+  arch: string,
+  image: string,
+  rubyVersion: string,
+): string {
+  return (
+    `setup-fontist-installation-${version}-${cacheSegment(os)}-` +
+    `${cacheSegment(arch)}-${cacheSegment(image)}-ruby-${cacheSegment(rubyVersion)}`
+  );
 }
 
 export function dataCacheKey(prefix: string, hash: string): string {

@@ -54,7 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Fontist installation workflow cache now saves and restores the same
   directory, so installations can be reused across jobs instead of only within
   the tool cache.
-- Cache keys now include the runner architecture.
+- Cache keys now include the runner architecture, runner image and Ruby
+  version, preventing incompatible cached gem installations from being
+  restored across runner environments.
 - `fontist-version` resolution reports invalid ranges and unmatched versions
   with actionable errors instead of an assertion failure.
 - Git authentication for private formula repositories no longer writes the

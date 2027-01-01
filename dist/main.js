@@ -68958,8 +68958,14 @@ function redactUrl(url) {
 function cacheKeyPrefix(version, os, arch) {
   return `fontist-${version}-${os}-${arch}`;
 }
-function installationCacheKey(prefix) {
-  return `${prefix}-installation`;
+function cacheSegment(value) {
+  return value.replace(/[^A-Za-z0-9._-]+/g, "-");
+}
+function installationCacheKey(version, os, arch, image, rubyVersion) {
+  return `${cacheKeyPrefix(version, os, arch)}-${cacheSegment(image)}` + `-ruby-${cacheSegment(rubyVersion)}-installation`;
+}
+function installationCacheDirName(version, os, arch, image, rubyVersion) {
+  return `setup-fontist-installation-${version}-${cacheSegment(os)}-` + `${cacheSegment(arch)}-${cacheSegment(image)}-ruby-${cacheSegment(rubyVersion)}`;
 }
 function dataCacheKey(prefix, hash) {
   return `${prefix}-data-${hash}`;
@@ -69010,6 +69016,7 @@ async function ensureSupportedRuby() {
 `);
   }
   info(`Found Ruby ${version} (minimum required: ${MIN_RUBY_VERSION})`);
+  return version;
 }
 function configureGitAuth(githubToken) {
   if (!githubToken) {
@@ -69096,7 +69103,7 @@ async function installFontist(version, installCacheDir) {
 }
 async function run() {
   process.env.GIT_TERMINAL_PROMPT ??= "0";
-  await ensureSupportedRuby();
+  const rubyVersion = await ensureSupportedRuby();
   const githubToken = getInput("github-token");
   configureGitAuth(githubToken);
   const requestedVersion = getInput("fontist-version");
@@ -69106,12 +69113,13 @@ async function run() {
   const runnerTemp = requireEnv("RUNNER_TEMP");
   const runnerOs = process.env.RUNNER_OS || process.platform;
   const runnerArch = process.env.RUNNER_ARCH || process.arch;
+  const runnerImage = process.env.ImageOS || runnerOs;
   const homeDir = homedir2();
   const fontistDataDir = join8(homeDir, ".fontist");
   const workflowCache = getBooleanInput("cache");
   const keyPrefix = cacheKeyPrefix(version, runnerOs, runnerArch);
-  const installCacheKey = installationCacheKey(keyPrefix);
-  const installCacheDir = join8(runnerTemp, `setup-fontist-installation-${version}-${runnerArch}`);
+  const installCacheKey = installationCacheKey(version, runnerOs, runnerArch, runnerImage, rubyVersion);
+  const installCacheDir = join8(runnerTemp, installationCacheDirName(version, runnerOs, runnerArch, runnerImage, rubyVersion));
   let found = find("fontist", version);
   let cacheHit = Boolean(found);
   if (found) {
