@@ -1,0 +1,5 @@
+rules:
+  # Use `uses: ./` for the action in this repository: actionlint 1.7.12 does
+  # not yet recognize the `$/` self-repository syntax that zizmor recommends.
+  self-repository:
+    disable: true

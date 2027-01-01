@@ -1,0 +1,23 @@
+---
+schema_version: 5
+name: Local Test Font
+description: Local Test Font
+homepage: https://www.fontist.org
+resources:
+  LocalTestFont.ttf:
+    urls:
+    - https://www.fontist.org/LocalTestFont.ttf
+    sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    file_size: 1
+    format: ttf
+fonts:
+- name: Local Test Font
+  styles:
+  - family_name: Local Test Font
+    type: Regular
+    full_name: Local Test Font Regular
+    post_script_name: LocalTestFont-Regular
+    version: '1.000'
+    font: LocalTestFont.ttf
+    formats:
+    - ttf
