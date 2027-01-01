@@ -20,6 +20,14 @@ inputs:
         acme https://github.com/acme/fontist-formulas.git
         corp https://github.com/corp/fonts.git
     default: ""
+  fonts:
+    description: |
+      A list of fonts to install with `fontist install`.
+      List one font per line, or separate multiple fonts with commas or semicolons.
+      Example:
+        Fira Code
+        Inter
+    default: ""
   cache:
     description: Whether or not to use @actions/cache to cache things in the GitHub workflow cache. This is enabled by default.
     default: true

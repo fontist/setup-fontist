@@ -229,5 +229,17 @@ if (formulaRepos) {
   }
 }
 
+// Install requested fonts. Each line may itself contain several fonts
+// separated by commas or semicolons (GitHub Actions inputs are plain strings).
+const fontEntries = core.getMultilineInput("fonts");
+const fonts = fontEntries
+  .flatMap((entry) => entry.split(/[,;]/))
+  .map((font) => font.trim())
+  .filter(Boolean);
+for (const font of fonts) {
+  core.info(`Installing font: ${font}`);
+  await $({ stdio: "inherit" })`fontist install ${font}`;
+}
+
 // '@actions/cache' hangs unless we do this.
 process.exit();
