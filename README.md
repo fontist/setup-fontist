@@ -26,14 +26,15 @@ This action installs [Fontist](https://www.fontist.org/), a cross-platform font 
 
 # Prerequisites
 
-This action requires **Ruby 3.2 or later**. Most GitHub-hosted runners already provide Ruby 3.2+:
+This action requires **Ruby 3.3 or later**. Current Fontist releases depend on gems (such as `marcel` 2.1 and `git` 6.1) that require Ruby 3.3+, so Ruby 3.2 runners must upgrade Ruby first. Most GitHub-hosted runners already provide Ruby 3.3+:
 
 | Runner | Default Ruby | Works out of the box? |
 |--------|-------------|----------------------|
-| `ubuntu-latest` (26.04), `ubuntu-26.04`, `ubuntu-24.04`, `ubuntu-24.04-arm` | 3.2+ | ✅ Yes |
+| `ubuntu-latest` (26.04), `ubuntu-26.04` | 3.3+ | ✅ Yes |
+| `ubuntu-24.04`, `ubuntu-24.04-arm` | 3.2 | ❌ Needs `ruby/setup-ruby` |
 | `ubuntu-22.04`, `ubuntu-22.04-arm` | 3.0.2 | ❌ Needs `ruby/setup-ruby` |
-| `macos-latest` (26), `macos-26`, `macos-15`, `macos-15-intel` | 3.2+ | ✅ Yes |
-| `windows-latest` (2025), `windows-2022` | 3.3+ | ⚠️ Recommended: `ruby/setup-ruby` (see [Troubleshooting](#windows-native-extension-build-failures)) |
+| `macos-latest` (26), `macos-26`, `macos-15`, `macos-15-intel` | 3.3+ | ✅ Yes |
+| `windows-latest` (2025), `windows-2022` | 3.3.14 | ⚠️ Recommended: `ruby/setup-ruby` (see [Troubleshooting](#windows-native-extension-build-failures)) |
 | `windows-11-arm` | N/A | ❌ Not supported (Nokogiri lacks Windows ARM gems) |
 
 For runners that need a newer or known-good Ruby version, add `ruby/setup-ruby@v1` before this action:
@@ -41,7 +42,7 @@ For runners that need a newer or known-good Ruby version, add `ruby/setup-ruby@v
 ```yaml
 - uses: ruby/setup-ruby@v1
   with:
-    ruby-version: "3.2"
+    ruby-version: "3.3"
 - uses: fontist/setup-fontist@v2
 ```
 
@@ -209,7 +210,7 @@ permissions:
 
 ## Ruby version too old
 
-If you see `Ruby 3.2.0+ is required, but found Ruby 3.0.2`, your runner's default Ruby is too old. Add `ruby/setup-ruby@v1` with `ruby-version: "3.2"` before this action; see [Prerequisites](#prerequisites).
+If you see `Ruby 3.3.0+ is required, but found Ruby 3.2.3`, your runner's default Ruby is too old. Add `ruby/setup-ruby@v1` with `ruby-version: "3.3"` before this action; see [Prerequisites](#prerequisites).
 
 ## Windows native extension build failures
 

@@ -68897,7 +68897,7 @@ import { join as join8 } from "node:path";
 
 // src/lib.ts
 var semver4 = __toESM(require_semver2(), 1);
-var MIN_RUBY_VERSION = "3.2.0";
+var MIN_RUBY_VERSION = "3.3.0";
 function parseRubyVersion(output) {
   const match = output.match(/ruby\s+(\d+\.\d+\.\d+)/);
   return match ? match[1] : null;
@@ -68991,9 +68991,9 @@ async function ensureSupportedRuby() {
 
 ` + `  - uses: ruby/setup-ruby@v1
 ` + `    with:
-` + "      ruby-version: '3.2'");
+` + "      ruby-version: '3.3'");
     }
-    throw new Error("Ruby is required but could not be executed. Please ensure Ruby is " + "available on the runner. GitHub-hosted runners include Ruby by " + "default. For self-hosted runners, install Ruby 3.2 or later first.");
+    throw new Error("Ruby is required but could not be executed. Please ensure Ruby is " + "available on the runner. GitHub-hosted runners include Ruby by " + "default. For self-hosted runners, install Ruby 3.3 or later first.");
   }
   const version = parseRubyVersion(output);
   if (!version) {
@@ -69006,7 +69006,7 @@ async function ensureSupportedRuby() {
 
 ` + `  - uses: ruby/setup-ruby@v1
 ` + `    with:
-` + `      ruby-version: "3.2"
+` + `      ruby-version: "3.3"
 `);
   }
   info(`Found Ruby ${version} (minimum required: ${MIN_RUBY_VERSION})`);

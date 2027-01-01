@@ -82,9 +82,8 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-          - ubuntu-24.04
-          - ubuntu-24.04-arm
           - macos-latest
+          - macos-15
           - macos-15-intel
     runs-on: ${{ matrix.os }}
     steps:
@@ -134,10 +133,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-22.04
-          - windows-latest
-          - windows-2022
+        include:
+          - os: ubuntu-22.04
+            ruby-version: "3.3"
+          - os: ubuntu-24.04
+            ruby-version: "3.3"
+          - os: ubuntu-24.04-arm
+            ruby-version: "3.3"
+          - os: windows-latest
+            ruby-version: "3.4"
+          - os: windows-2022
+            ruby-version: "3.4"
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out repository
@@ -147,7 +153,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          ruby-version: "3.2"
+          ruby-version: ${{ matrix.ruby-version }}
       - name: Install Fontist
         id: first
         uses: ./
@@ -233,7 +239,7 @@ jobs:
         if: runner.os == 'Windows'
         uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          ruby-version: "3.2"
+          ruby-version: "3.4"
       - name: Install Fontist and fonts from multiline input
         uses: ./
         with:
@@ -460,7 +466,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fake-ruby"
-          printf '%s\n' '#!/bin/sh' 'echo "ruby 3.0.2p107 (2021-07-07 revision 0db68f0233) [x86_64-linux]"' > "$RUNNER_TEMP/fake-ruby/ruby"
+          printf '%s\n' '#!/bin/sh' 'echo "ruby 3.2.3 (2024-01-18 revision 52bb2ac0a6) [x86_64-linux]"' > "$RUNNER_TEMP/fake-ruby/ruby"
           chmod +x "$RUNNER_TEMP/fake-ruby/ruby"
           echo "$RUNNER_TEMP/fake-ruby" >> "$GITHUB_PATH"
       - name: Reject unsupported Ruby version

@@ -1,6 +1,6 @@
 import * as semver from "semver";
 
-export const MIN_RUBY_VERSION = "3.2.0";
+export const MIN_RUBY_VERSION = "3.3.0";
 
 export interface RubyGemsVersion {
   number: string;

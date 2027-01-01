@@ -38,14 +38,15 @@ describe("parseRubyVersion", () => {
 });
 
 describe("isSupportedRubyVersion", () => {
-  it("accepts Ruby 3.2.0 and newer", () => {
+  it("accepts Ruby 3.3.0 and newer", () => {
     assert.equal(isSupportedRubyVersion(MIN_RUBY_VERSION), true);
     assert.equal(isSupportedRubyVersion("3.4.13"), true);
     assert.equal(isSupportedRubyVersion("4.1.0"), true);
   });
 
   it("rejects older and invalid versions", () => {
-    assert.equal(isSupportedRubyVersion("3.1.9"), false);
+    assert.equal(isSupportedRubyVersion("3.2.3"), false);
+    assert.equal(isSupportedRubyVersion("3.2.0"), false);
     assert.equal(isSupportedRubyVersion("3.0.2"), false);
     assert.equal(isSupportedRubyVersion("not-a-version"), false);
   });

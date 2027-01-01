@@ -56,13 +56,13 @@ async function ensureSupportedRuby(): Promise<void> {
           "Please add this step before fontist/setup-fontist:\n\n" +
           "  - uses: ruby/setup-ruby@v1\n" +
           "    with:\n" +
-          "      ruby-version: '3.2'",
+          "      ruby-version: '3.3'",
       );
     }
     throw new Error(
       "Ruby is required but could not be executed. Please ensure Ruby is " +
         "available on the runner. GitHub-hosted runners include Ruby by " +
-        "default. For self-hosted runners, install Ruby 3.2 or later first.",
+        "default. For self-hosted runners, install Ruby 3.3 or later first.",
     );
   }
 
@@ -77,7 +77,7 @@ async function ensureSupportedRuby(): Promise<void> {
         `Please add this step before using fontist/setup-fontist:\n\n` +
         `  - uses: ruby/setup-ruby@v1\n` +
         `    with:\n` +
-        `      ruby-version: "3.2"\n`,
+        `      ruby-version: "3.3"\n`,
     );
   }
 

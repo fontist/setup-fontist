@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Updated the action runtime from Node.js 20 (`using: node20`) to Node.js 24
   (`using: node24`), the current GitHub Actions JavaScript runtime.
+- Raised the minimum Ruby version from 3.2 to 3.3, matching the requirements of
+  current Fontist dependencies (`marcel` 2.1, `git` 6.1, `parallel` 2.3), and
+  updated runner matrices and documentation accordingly.
 - Updated dependencies: `@actions/cache` 6.3.0, `@actions/core` 3.0.1,
   `@actions/glob` 0.7.0, `@actions/tool-cache` 4.0.0, `execa` 10.2.1,
   `semver` 7.8.6, TypeScript 7.1.2, `@types/node` 24.x, Prettier 3.10.3.
