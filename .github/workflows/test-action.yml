@@ -1,20 +1,17 @@
 name: Test action
+
 on:
   push:
-    branches: "main"
+    branches: [main]
     paths-ignore:
-      - .gitignore
-      - README.md
+      - "**.md"
       - LICENSE
-      - .github/**
-      - "!.github/workflows/test-action.yml"
+      - .gitignore
   pull_request:
     paths-ignore:
-      - .gitignore
-      - README.md
+      - "**.md"
       - LICENSE
-      - .github/**
-      - "!.github/workflows/test-action.yml"
+      - .gitignore
   workflow_dispatch:
 
 permissions:
@@ -22,140 +19,466 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  validate:
+    name: Validate action and workflows
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install
-      - run: bun run build
-      - uses: actions/upload-artifact@v7
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: dist
-          path: dist/
-          retention-days: 1
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Type check
+        run: bun run lint
+      - name: Run unit tests
+        run: bun run test
+      - name: Check formatting
+        run: bun run format:check
+      - name: Validate action metadata
+        run: bun run validate:action
+      - name: Build action
+        run: bun run build
+      - name: Verify committed dist matches build
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain -- dist)" ]; then
+            echo "::error::dist/ is out of date. Run 'bun run build' and commit the result."
+            git status --short -- dist
+            git diff -- dist
+            exit 1
+          fi
+          echo "Committed dist/ matches the build output."
+      - name: Lint workflows with actionlint
+        uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
+        with:
+          version: "1.7.12"
+          shellcheck: true
+          pyflakes: false
+      - name: Audit workflows with zizmor
+        uses: zizmorcore/zizmor-action@1e39f8d373aa54ec2f761ee0c382a90848d21b38 # v0.10.0
+        with:
+          version: "1.34.0"
+          config: .github/zizmor.yml
+          advanced-security: false
+          annotations: true
+          online-audits: false
 
-  # Platforms with Ruby 3.2+ by default
   test-native-ruby:
-    needs: build
+    name: Test (${{ matrix.os }}, native Ruby)
+    needs: validate
     strategy:
       fail-fast: false
       matrix:
         os:
-          - ubuntu-latest      # 24.04 has Ruby 3.2+
-          - ubuntu-24.04        # Ruby 3.2+
-          - ubuntu-24.04-arm    # Ruby 3.2+
-          - macos-latest       # Ruby 3.2+
-          - macos-15           # Ruby 3.2+
-          - macos-15-intel     # Ruby 3.2+
-          - macos-26           # Ruby 3.2+
+          - ubuntu-latest
+          - macos-latest
+          - macos-15
+          - macos-15-intel
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v8
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: dist
-          path: dist/
-      - uses: ./
+          persist-credentials: false
+      - name: Install Fontist
+        id: first
+        uses: ./
         with:
+          fontist-version: "3.0.72"
           cache-dependency-path: test.yml
-      - uses: ./
-        with:
-          cache-dependency-path: test.yml
-      - run: fontist manifest install test.yml
+      - name: Check installed version output
         shell: bash
+        env:
+          FONTIST_VERSION: ${{ steps.first.outputs.fontist-version }}
+        run: |
+          set -euo pipefail
+          test "$FONTIST_VERSION" = "3.0.72" || { echo "Unexpected fontist-version: '$FONTIST_VERSION'"; exit 1; }
+      - name: Install Fontist again (tool cache hit)
+        id: second
+        uses: ./
+        with:
+          fontist-version: "3.0.72"
+          cache-dependency-path: test.yml
+      - name: Check cache-hit output
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.second.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          test "$CACHE_HIT" = "true" || { echo "Expected tool cache hit, got '$CACHE_HIT'"; exit 1; }
+      - name: Install fonts from manifest
+        shell: bash
+        run: fontist manifest install test.yml
+      - name: Verify installed fonts
+        shell: bash
+        run: |
+          set -euo pipefail
+          fontist status "Fira Code"
+          fontist status "Fira Mono"
 
-  # Platforms that need ruby/setup-ruby first
   test-with-setup-ruby:
-    needs: build
+    name: Test (${{ matrix.os }}, ruby/setup-ruby)
+    needs: validate
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-22.04        # Ruby 3.0.2 - needs upgrade
-          - ubuntu-22.04-arm    # Ruby 3.0.2 - needs upgrade
-          - windows-latest      # Native extension issues
-          - windows-2022        # Native extension issues
-          - windows-2025        # Native extension issues
+        include:
+          - os: ubuntu-22.04
+            ruby-version: "3.3"
+          - os: ubuntu-24.04
+            ruby-version: "3.3"
+          - os: ubuntu-24.04-arm
+            ruby-version: "3.3"
+          - os: windows-latest
+            ruby-version: "3.4"
+          - os: windows-2022
+            ruby-version: "3.4"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v8
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: dist
-          path: dist/
-      - uses: ruby/setup-ruby@v1
+          persist-credentials: false
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          ruby-version: "3.2"
-      - uses: ./
+          ruby-version: ${{ matrix.ruby-version }}
+      - name: Install Fontist
+        id: first
+        uses: ./
         with:
+          fontist-version: "3.0.72"
           cache-dependency-path: test.yml
-      - uses: ./
-        with:
-          cache-dependency-path: test.yml
-      - run: fontist manifest install test.yml
+      - name: Check installed version output
         shell: bash
+        env:
+          FONTIST_VERSION: ${{ steps.first.outputs.fontist-version }}
+        run: |
+          set -euo pipefail
+          test "$FONTIST_VERSION" = "3.0.72" || { echo "Unexpected fontist-version: '$FONTIST_VERSION'"; exit 1; }
+      - name: Install Fontist again (tool cache hit)
+        id: second
+        uses: ./
+        with:
+          fontist-version: "3.0.72"
+          cache-dependency-path: test.yml
+      - name: Check cache-hit output
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.second.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          test "$CACHE_HIT" = "true" || { echo "Expected tool cache hit, got '$CACHE_HIT'"; exit 1; }
+      - name: Install fonts from manifest
+        shell: bash
+        run: fontist manifest install test.yml
+      - name: Verify installed fonts
+        shell: bash
+        run: |
+          set -euo pipefail
+          fontist status "Fira Code"
+          fontist status "Fira Mono"
 
-  # Experimental: Windows ARM - Nokogiri doesn't support Windows ARM yet
-  # When this passes, we know Nokogiri has added ARM support
   test-experimental-windows-arm:
-    needs: build
+    name: Test (windows-11-arm, experimental)
+    needs: validate
     runs-on: windows-11-arm
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v8
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: dist
-          path: dist/
-      - uses: ruby/setup-ruby@v1
+          persist-credentials: false
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: "3.4"
-      - uses: ./
+      - name: Install Fontist
+        uses: ./
         with:
+          fontist-version: "3.0.72"
           cache-dependency-path: test.yml
-      - uses: ./
-        with:
-          cache-dependency-path: test.yml
-      - run: fontist manifest install test.yml
+      - name: Install fonts from manifest
         shell: bash
+        run: fontist manifest install test.yml
+      - name: Verify installed fonts
+        shell: bash
+        run: |
+          set -euo pipefail
+          fontist status "Fira Code"
+          fontist status "Fira Mono"
 
   test-fonts-input:
-    needs: build
-    runs-on: ubuntu-latest
+    name: Test fonts input (${{ matrix.os }})
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v8
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: dist
-          path: dist/
-      - uses: ./
+          persist-credentials: false
+      - name: Set up Ruby
+        if: runner.os == 'Windows'
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
+          ruby-version: "3.4"
+      - name: Install Fontist and fonts from multiline input
+        uses: ./
+        with:
+          fontist-version: "3.0.72"
           fonts: |
             Fira Code
             Fira Mono
-      - run: fontist status "Fira Code"
-      - run: fontist status "Fira Mono"
-      - uses: ./
+      - name: Verify multiline fonts are installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          fontist status "Fira Code"
+          fontist status "Fira Mono"
+      - name: Install Fontist and fonts from comma-separated input
+        uses: ./
         with:
+          fontist-version: "3.0.72"
           fonts: "Inter, Fira Code"
-      - run: fontist status "Inter"
+      - name: Verify comma-separated fonts are installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          fontist status "Inter"
+          fontist status "Fira Code"
 
-  test-private-repos:
-    needs: build
+  test-cache-seed:
+    name: Test cache seeding
+    needs: validate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v8
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: dist
-          path: dist/
-      - uses: ./
+          persist-credentials: false
+      - name: Install Fontist (seed workflow cache)
+        uses: ./
         with:
+          fontist-version: "3.0.71"
+          cache-dependency-path: test/cache-fixture.yml
+      - name: Install fonts from manifest
+        shell: bash
+        run: fontist manifest install test/cache-fixture.yml
+      - name: Verify installed fonts
+        shell: bash
+        run: |
+          set -euo pipefail
+          fontist status "Fira Code"
+          fontist status "Fira Mono"
+
+  test-cache-restore:
+    name: Test workflow cache restore
+    needs: [validate, test-cache-seed]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Fontist from workflow cache
+        id: restore
+        uses: ./
+        with:
+          fontist-version: "3.0.71"
+          cache-dependency-path: test/cache-fixture.yml
+      - name: Check cache hit and version outputs
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.restore.outputs.cache-hit }}
+          FONTIST_VERSION: ${{ steps.restore.outputs.fontist-version }}
+        run: |
+          set -euo pipefail
+          test "$FONTIST_VERSION" = "3.0.71"
+          test "$CACHE_HIT" = "true" || { echo "Expected workflow cache hit, got '$CACHE_HIT'"; exit 1; }
+      - name: Verify fonts were restored from ~/.fontist cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          fontist status "Fira Code"
+          fontist status "Fira Mono"
+
+  test-cache-disabled:
+    name: Test cache disabled
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Fontist without workflow cache
+        id: install
+        uses: ./
+        with:
+          fontist-version: "3.0.72"
+          cache: false
+          cache-dependency-path: test.yml
+      - name: Check cache miss and version outputs
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.install.outputs.cache-hit }}
+          FONTIST_VERSION: ${{ steps.install.outputs.fontist-version }}
+        run: |
+          set -euo pipefail
+          test "$FONTIST_VERSION" = "3.0.72"
+          test "$CACHE_HIT" = "false" || { echo "Expected cache miss, got '$CACHE_HIT'"; exit 1; }
+
+  test-formula-repos-local:
+    name: Test formula-repos input (local mock)
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create local formula repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$RUNNER_TEMP/local-formulas"
+          mkdir -p "$repo"
+          cp test/local-formulas/example.yml "$repo/example.yml"
+          git -C "$repo" init -q
+          git -C "$repo" config user.name "github-actions[bot]"
+          git -C "$repo" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$repo" add example.yml
+          git -C "$repo" commit -q -m "Add local test formula"
+      - name: Install Fontist with local formula repository
+        uses: ./
+        with:
+          fontist-version: "3.0.72"
+          formula-repos: |
+            # local mock repository
+            local file://${{ runner.temp }}/local-formulas
+            malformed-line
+      - name: Verify local repository was set up
+        shell: bash
+        run: |
+          set -euo pipefail
+          fontist repo list | tee "$RUNNER_TEMP/repos.txt"
+          grep -qx "local" "$RUNNER_TEMP/repos.txt"
+          fontist repo info local
+
+  test-private-repos:
+    name: Test private formula repositories
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for private formula repository token
+        id: secret
+        env:
+          FONTIST_CI_PAT_TOKEN: ${{ secrets.FONTIST_CI_PAT_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$FONTIST_CI_PAT_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::FONTIST_CI_PAT_TOKEN is not available; skipping private formula repository test (expected on forks)."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check out repository
+        if: steps.secret.outputs.available == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Fontist with private formula repository
+        if: steps.secret.outputs.available == 'true'
+        uses: ./
+        with:
+          fontist-version: "3.0.72"
           github-token: ${{ secrets.FONTIST_CI_PAT_TOKEN }}
           formula-repos: |
             metanorma https://github.com/metanorma/fontist-formulas-private.git
-      - run: fontist install "BSI Gesta"
+      - name: Install font from private formula repository
+        if: steps.secret.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          fontist repo list | tee "$RUNNER_TEMP/repos.txt"
+          grep -qx "metanorma" "$RUNNER_TEMP/repos.txt"
+          fontist install "BSI Gesta"
+          fontist status "BSI Gesta"
+
+  test-error-paths:
+    name: Test error paths
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reject unavailable Fontist version
+        id: bad-version
+        continue-on-error: true
+        uses: ./
+        with:
+          fontist-version: "9999.0.0"
+          cache: false
+      - name: Check unavailable version fails
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.bad-version.outcome }}
+        run: |
+          set -euo pipefail
+          test "$OUTCOME" = "failure" || { echo "Expected failure, got '$OUTCOME'"; exit 1; }
+      - name: Reject invalid Fontist version range
+        id: invalid-range
+        continue-on-error: true
+        uses: ./
+        with:
+          fontist-version: "not-a-version"
+          cache: false
+      - name: Check invalid range fails
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.invalid-range.outcome }}
+        run: |
+          set -euo pipefail
+          test "$OUTCOME" = "failure" || { echo "Expected failure, got '$OUTCOME'"; exit 1; }
+      - name: Set up fake old Ruby
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fake-ruby"
+          printf '%s\n' '#!/bin/sh' 'echo "ruby 3.2.3 (2024-01-18 revision 52bb2ac0a6) [x86_64-linux]"' > "$RUNNER_TEMP/fake-ruby/ruby"
+          chmod +x "$RUNNER_TEMP/fake-ruby/ruby"
+          echo "$RUNNER_TEMP/fake-ruby" >> "$GITHUB_PATH"
+      - name: Reject unsupported Ruby version
+        id: old-ruby
+        continue-on-error: true
+        uses: ./
+        with:
+          cache: false
+      - name: Check old Ruby fails
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.old-ruby.outcome }}
+        run: |
+          set -euo pipefail
+          test "$OUTCOME" = "failure" || { echo "Expected failure, got '$OUTCOME'"; exit 1; }
