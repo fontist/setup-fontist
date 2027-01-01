@@ -34961,6 +34961,14 @@ function getInput(name, options) {
   }
   return val.trim();
 }
+function getMultilineInput(name, options) {
+  const inputs = getInput(name, options).split(`
+`).filter((x) => x !== "");
+  if (options && options.trimWhitespace === false) {
+    return inputs;
+  }
+  return inputs.map((input) => input.trim());
+}
 function getBooleanInput(name, options) {
   const trueValue = ["true", "True", "TRUE"];
   const falseValue = ["false", "False", "FALSE"];
@@ -35021,7 +35029,7 @@ import * as os6 from "os";
 import * as path10 from "path";
 var semver2 = __toESM(require_semver2(), 1);
 import { ok as ok2 } from "assert";
-var __dirname = "/Users/mulgogi/src/fontist/setup-fontist/node_modules/@actions/tool-cache/lib";
+var __dirname = "/Users/mulgogi/src/fontist/wt-issue-setup-fontist-4/node_modules/@actions/tool-cache/lib";
 var __awaiter8 = function(thisArg, _arguments, P, generator) {
   function adopt(value) {
     return value instanceof P ? value : new P(function(resolve2) {
@@ -64670,5 +64678,11 @@ if (formulaRepos) {
       await $({ stdio: "inherit" })`fontist repo setup ${name} ${url2}`;
     }
   }
+}
+var fontEntries = getMultilineInput("fonts");
+var fonts = fontEntries.flatMap((entry) => entry.split(/[,;]/)).map((font) => font.trim()).filter(Boolean);
+for (const font of fonts) {
+  info(`Installing font: ${font}`);
+  await $({ stdio: "inherit" })`fontist install ${font}`;
 }
 process.exit();

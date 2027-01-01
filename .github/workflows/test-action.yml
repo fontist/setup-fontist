@@ -123,6 +123,27 @@ jobs:
       - run: fontist manifest install test.yml
         shell: bash
 
+  test-fonts-input:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: ./
+        with:
+          fonts: |
+            Fira Code
+            Fira Mono
+      - run: fontist status "Fira Code"
+      - run: fontist status "Fira Mono"
+      - uses: ./
+        with:
+          fonts: "Inter, Fira Code"
+      - run: fontist status "Inter"
+
   test-private-repos:
     needs: build
     runs-on: ubuntu-latest

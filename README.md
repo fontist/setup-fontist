@@ -67,6 +67,15 @@ For runners that need a newer Ruby version, add `ruby/setup-ruby@v1` before this
     # Default: ''
     formula-repos: ''
 
+    # A list of fonts to install with `fontist install`.
+    # List one font per line, or separate multiple fonts with commas or
+    # semicolons.
+    # Example:
+    #   Fira Code
+    #   Inter
+    # Default: ''
+    fonts: ''
+
     # Whether to use @actions/cache to cache things in the GitHub workflow cache.
     # Default: true
     cache: ''
@@ -84,6 +93,7 @@ For runners that need a newer Ruby version, add `ruby/setup-ruby@v1` before this
 # Scenarios
 
 - [Basic usage](#basic-usage)
+- [Install fonts directly](#install-fonts-directly)
 - [Install specific version](#install-specific-version)
 - [Use with manifest file](#use-with-manifest-file)
 - [Private formula repositories](#private-formula-repositories)
@@ -102,6 +112,29 @@ jobs:
       - uses: fontist/setup-fontist@v2
       - run: fontist install "Fira Code"
 ```
+
+## Install fonts directly
+
+Pass the fonts to install through the `fonts` input instead of a separate
+`fontist install` step. List one font per line, or separate fonts with
+commas or semicolons:
+
+```yaml
+- uses: fontist/setup-fontist@v2
+  with:
+    fonts: |
+      Fira Code
+      Inter
+```
+
+```yaml
+- uses: fontist/setup-fontist@v2
+  with:
+    fonts: Fira Code, Inter
+```
+
+Fonts are installed after formula repositories are set up, so fonts from
+private formula repositories can be requested here too.
 
 ## Install specific version
 
