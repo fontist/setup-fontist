@@ -1,51 +1,70 @@
 name: Setup Fontist
 description: 🔠 Install Fontist for GitHub Actions
+author: Fontist
 
 branding:
-  icon: play
+  icon: type
   color: purple
 
 inputs:
   fontist-version:
-    description: The version of Fontist to install. This can be an exact version lile '1.10.0' or a semver range such as '1.x' or '~1.15.0'. The default value is 'latest'.
+    description: |
+      The version of Fontist to install. This can be an exact version like
+      '3.0.72' or a semver range such as '3.x' or '~3.0.0'. The default value
+      is 'latest'.
+    required: false
     default: latest
   github-token:
-    description: GitHub token for accessing private formula repositories. Uses GITHUB_TOKEN by default.
+    description: |
+      GitHub token used to access private formula repositories. Defaults to
+      the workflow's GITHUB_TOKEN. Pass a Personal Access Token with read
+      access to the formula repositories when they live in another
+      organization.
+    required: false
     default: ${{ github.token }}
   formula-repos:
     description: |
       A multiline list of private Fontist formula repositories to set up.
-      Each line should be in format: NAME URL
+      Each line must be in the format "NAME URL". Blank lines and lines
+      starting with '#' are ignored.
       Example:
         acme https://github.com/acme/fontist-formulas.git
         corp https://github.com/corp/fonts.git
+    required: false
     default: ""
   fonts:
     description: |
-      A list of fonts to install with `fontist install`.
-      List one font per line, or separate multiple fonts with commas or semicolons.
+      Fonts to install with `fontist install`. List one font per line, or
+      separate multiple fonts with commas or semicolons.
       Example:
         Fira Code
         Inter
+    required: false
     default: ""
   cache:
-    description: Whether or not to use @actions/cache to cache things in the GitHub workflow cache. This is enabled by default.
-    default: true
+    description: |
+      Whether to cache the Fontist installation and the ~/.fontist data
+      directory using @actions/cache. Enabled by default.
+    required: false
+    default: "true"
   cache-dependency-path:
-    description: A multiline list of globs to use to derive the '~/.fontist' cache key. The default is 'manifest.yml' and 'manifest.yaml'. If no files are matched at runtime then the '~/.fontist' folder will not be cached.
+    description: |
+      A multiline list of globs used to derive the '~/.fontist' cache key.
+      Matched files are hashed to produce the cache key; if no files match,
+      ~/.fontist is not cached. The default is 'manifest.yml' and
+      'manifest.yaml'.
+    required: false
     default: |
       manifest.yml
       manifest.yaml
 
 outputs:
   fontist-version:
-    description: The version of Fontist that was installed. This will be something like '1.10.0' or similar.
-    value: ${{ steps.setup-fontist.outputs.fontist-version }}
+    description: The version of Fontist that was installed (for example, '3.0.72').
   cache-hit:
-    description: Whether or not Fontist was restored from the runner's cache or download anew.
-    value: ${{ steps.setup-fontist.outputs.cache-hit }}
+    description: 'Whether Fontist or its font data was restored from cache ("true") or freshly installed ("false").'
 
 runs:
-  using: node20
+  using: node24
   main: dist/main.js
   post: dist/post.js
