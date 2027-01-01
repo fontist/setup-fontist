@@ -1,6 +1,7 @@
 # Setup Fontist
 
 [![Test action](https://github.com/fontist/setup-fontist/actions/workflows/test-action.yml/badge.svg)](https://github.com/fontist/setup-fontist/actions/workflows/test-action.yml)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Setup%20Fontist-purple?logo=github)](https://github.com/marketplace/actions/setup-fontist)
 
 🔠 Install [Fontist](https://www.fontist.org/) for GitHub Actions
 
@@ -13,29 +14,29 @@
 
 </table>
 
-This action installs [Fontist](https://www.fontist.org/), a cross-platform font package manager, on GitHub Actions runners. It handles multi-level caching to speed up your CI workflows.
+This action installs [Fontist](https://www.fontist.org/), a cross-platform font package manager, on GitHub Actions runners. It is available on the [GitHub Marketplace](https://github.com/marketplace/actions/setup-fontist).
 
-- 💎 Uses Ruby to install the fontist Ruby gem
-- 🟦 Works with Windows
-- 🐧 Works with Ubuntu
-- 🍎 Works with macOS
-- ⚡ Caches installation in `$RUNNER_TOOL_CACHE` and/or the workflow cache
-- 📐 Caches `~/.fontist` font installs by default using `manifest.yml`
+- 💎 Uses Ruby to install the Fontist Ruby gem
+- 🟦 Works with Windows, Ubuntu and macOS
+- ⚡ Caches the installation in the runner tool cache and in the workflow cache
+- 📐 Caches `~/.fontist` font installs using `cache-dependency-path`
+- 🔤 Installs fonts directly through the `fonts` input
 - 🔐 Supports private formula repositories with GitHub token authentication
+- 🟢 Runs on the GitHub Actions Node.js 24 runtime
 
 # Prerequisites
 
-This action requires **Ruby 3.2 or later**. Most GitHub-hosted runners include Ruby 3.2+ by default:
+This action requires **Ruby 3.2 or later**. Most GitHub-hosted runners already provide Ruby 3.2+:
 
 | Runner | Default Ruby | Works out of the box? |
 |--------|-------------|----------------------|
-| `ubuntu-latest` (24.04), `ubuntu-24.04`, `ubuntu-24.04-arm` | 3.2+ | ✅ Yes |
-| `ubuntu-22.04`, `ubuntu-22.04-arm` | 3.0.2 | ❌ Needs setup-ruby |
-| `macos-latest`, `macos-15`, `macos-15-intel`, `macos-26` | 3.2+ | ✅ Yes |
-| `windows-latest`, `windows-2022`, `windows-2025` | Various | ❌ Needs setup-ruby |
-| `windows-11-arm` | N/A | ❌ Not supported |
+| `ubuntu-latest` (26.04), `ubuntu-26.04`, `ubuntu-24.04`, `ubuntu-24.04-arm` | 3.2+ | ✅ Yes |
+| `ubuntu-22.04`, `ubuntu-22.04-arm` | 3.0.2 | ❌ Needs `ruby/setup-ruby` |
+| `macos-latest` (26), `macos-26`, `macos-15`, `macos-15-intel` | 3.2+ | ✅ Yes |
+| `windows-latest` (2025), `windows-2022` | 3.3+ | ⚠️ Recommended: `ruby/setup-ruby` (see [Troubleshooting](#windows-native-extension-build-failures)) |
+| `windows-11-arm` | N/A | ❌ Not supported (Nokogiri lacks Windows ARM gems) |
 
-For runners that need a newer Ruby version, add `ruby/setup-ruby@v1` before this action:
+For runners that need a newer or known-good Ruby version, add `ruby/setup-ruby@v1` before this action:
 
 ```yaml
 - uses: ruby/setup-ruby@v1
@@ -44,63 +45,9 @@ For runners that need a newer Ruby version, add `ruby/setup-ruby@v1` before this
 - uses: fontist/setup-fontist@v2
 ```
 
+The action itself runs on the **Node.js 24** runtime built into the runner. No Node.js setup is required for normal use. Self-hosted runners must run runner version 2.328.0 or later; GitHub Enterprise Server requires 3.16 or later.
+
 # Usage
-
-<!-- start usage -->
-```yaml
-- uses: fontist/setup-fontist@v2
-  with:
-    # The version of Fontist to install. This can be an exact version like
-    # '1.10.0' or a semver range such as '1.x' or '~1.15.0'.
-    # Default: latest
-    fontist-version: ''
-
-    # GitHub token for accessing private formula repositories.
-    # Default: ${{ github.token }}
-    github-token: ''
-
-    # A multiline list of private Fontist formula repositories to set up.
-    # Each line should be in format: NAME URL
-    # Example:
-    #   acme https://github.com/acme/fontist-formulas.git
-    #   corp https://github.com/corp/fonts.git
-    # Default: ''
-    formula-repos: ''
-
-    # A list of fonts to install with `fontist install`.
-    # List one font per line, or separate multiple fonts with commas or
-    # semicolons.
-    # Example:
-    #   Fira Code
-    #   Inter
-    # Default: ''
-    fonts: ''
-
-    # Whether to use @actions/cache to cache things in the GitHub workflow cache.
-    # Default: true
-    cache: ''
-
-    # A multiline list of globs to use to derive the '~/.fontist' cache key.
-    # If no files are matched at runtime then the '~/.fontist' folder will
-    # not be cached.
-    # Default: |
-    #   manifest.yml
-    #   manifest.yaml
-    cache-dependency-path: ''
-```
-<!-- end usage -->
-
-# Scenarios
-
-- [Basic usage](#basic-usage)
-- [Install fonts directly](#install-fonts-directly)
-- [Install specific version](#install-specific-version)
-- [Use with manifest file](#use-with-manifest-file)
-- [Private formula repositories](#private-formula-repositories)
-- [Disable caching](#disable-caching)
-- [Custom cache key](#custom-cache-key)
-
-## Basic usage
 
 ```yaml
 on: push
@@ -108,16 +55,48 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: fontist/setup-fontist@v2
       - run: fontist install "Fira Code"
 ```
 
+## Inputs
+
+| Input | Description | Default |
+|-------|-------------|---------|
+| `fontist-version` | Version of Fontist to install: `latest`, an exact version such as `3.0.72`, or a semver range such as `3.x` or `~3.0.0`. | `latest` |
+| `github-token` | Token used to access private formula repositories. Uses the workflow's `GITHUB_TOKEN` by default. Pass a PAT for repositories in other organizations. | `${{ github.token }}` |
+| `formula-repos` | Multiline list of private Fontist formula repositories, one `NAME URL` pair per line. Blank lines and lines starting with `#` are ignored. | `""` |
+| `fonts` | Fonts to install with `fontist install`. Use one font per line, or separate names with commas or semicolons. | `""` |
+| `cache` | Cache the Fontist installation and `~/.fontist` using `@actions/cache`. Set to `false` to disable the workflow cache. | `true` |
+| `cache-dependency-path` | Multiline list of globs hashed to build the `~/.fontist` cache key. If no files match, `~/.fontist` is not cached. | `manifest.yml`<br>`manifest.yaml` |
+
+## Outputs
+
+| Output | Description |
+|--------|-------------|
+| `fontist-version` | The version of Fontist that was installed (for example, `3.0.72`). |
+| `cache-hit` | `true` if Fontist or its font data was restored from the runner tool cache or workflow cache, `false` if Fontist was freshly installed. |
+
+```yaml
+- uses: fontist/setup-fontist@v2
+  id: setup-fontist
+- run: echo "Installed Fontist ${{ steps.setup-fontist.outputs.fontist-version }}"
+```
+
+# Version pinning
+
+- **`fontist/setup-fontist@v2`** (recommended for most users) follows the latest v2.x release. The `v2` major tag is moved on every v2.x release.
+- **`fontist/setup-fontist@v2.2.0`** pins an exact release for reproducible builds.
+- **`fontist/setup-fontist@<full-commit-sha>`** pins an immutable commit and is the strongest supply-chain option. Dependabot can keep SHA pins updated when configured for `github-actions`.
+
+Existing `v1` tags remain available for older workflows. See [CHANGELOG.md](CHANGELOG.md) for release history.
+
+# Scenarios
+
 ## Install fonts directly
 
-Pass the fonts to install through the `fonts` input instead of a separate
-`fontist install` step. List one font per line, or separate fonts with
-commas or semicolons:
+Pass fonts through the `fonts` input instead of running `fontist install` in a separate step:
 
 ```yaml
 - uses: fontist/setup-fontist@v2
@@ -133,18 +112,17 @@ commas or semicolons:
     fonts: Fira Code, Inter
 ```
 
-Fonts are installed after formula repositories are set up, so fonts from
-private formula repositories can be requested here too.
+Fonts are installed after formula repositories are set up, so fonts from private formula repositories can be requested here too.
 
-## Install specific version
+## Install a specific version
 
 ```yaml
 - uses: fontist/setup-fontist@v2
   with:
-    fontist-version: '1.10.0'  # or '1.x' or '~1.15.0'
+    fontist-version: "3.0.72"  # or "3.x" or "~3.0.0"
 ```
 
-## Use with manifest file
+## Use with a manifest file
 
 Create a `manifest.yml` file in your repository:
 
@@ -157,31 +135,32 @@ Source Sans Pro:
 - Regular
 ```
 
-Then use it in your workflow:
+Then install it in your workflow. The default `cache-dependency-path` already includes `manifest.yml` and `manifest.yaml`, so changing the manifest produces a new `~/.fontist` cache key:
 
 ```yaml
 - uses: fontist/setup-fontist@v2
-  # cache-dependency-path defaults to manifest.yml
 - run: fontist manifest install manifest.yml
 ```
 
 ## Private formula repositories
 
-To use private formula repositories hosted on GitHub, provide the `formula-repos` input with a list of repositories:
+Provide private formula repositories with `formula-repos` (one `NAME URL` pair per line):
 
 ```yaml
 - uses: fontist/setup-fontist@v2
   with:
-    # Uses the default GITHUB_TOKEN which has access to the current repo
-    # For cross-repo access, use a PAT with appropriate permissions
+    # The default GITHUB_TOKEN can read the current repository.
+    # Use a PAT for formula repositories in other organizations.
     github-token: ${{ secrets.PRIVATE_FONTS_TOKEN }}
     formula-repos: |
       acme https://github.com/acme/fontist-formulas.git
       corp https://github.com/corp/fonts.git
-- run: fontist install "Acme Custom Font"
+    fonts: Acme Custom Font
 ```
 
-> **Note:** `${{ github.token }}` is scoped to the current repository. To access private formula repositories in other organizations, you need to provide a [Personal Access Token (PAT)](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/creating-a-personal-access-token) with `repo` scope.
+The token is masked in logs and passed to `fontist` through the `GIT_CONFIG_*` environment variables, so it is not written to `~/.gitconfig` or `~/.git-credentials`. `GIT_TERMINAL_PROMPT` is disabled to fail fast instead of hanging on authentication prompts. Git 2.31 or later is required for this mechanism.
+
+> **Note:** `${{ github.token }}` is scoped to the current repository by default. To access private formula repositories in other organizations, pass a [Personal Access Token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/creating-a-personal-access-token) with read access to those repositories (for example, a fine-grained token with **Contents: Read**, or a classic token with `repo` scope).
 
 ## Disable caching
 
@@ -191,9 +170,11 @@ To use private formula repositories hosted on GitHub, provide the `formula-repos
     cache: false
 ```
 
+`cache: false` disables the workflow cache (both the installation cache and the `~/.fontist` data cache). The runner's local tool cache is still checked if a previous step in the same job already installed Fontist.
+
 ## Custom cache key
 
-By default, the `~/.fontist` cache key is derived from `manifest.yml` and `manifest.yaml`. You can customize this:
+By default, the `~/.fontist` cache key is derived from `manifest.yml` and `manifest.yaml`. Include any files that describe the fonts you install so cache entries are invalidated when they change:
 
 ```yaml
 - uses: fontist/setup-fontist@v2
@@ -203,46 +184,36 @@ By default, the `~/.fontist` cache key is derived from `manifest.yml` and `manif
       **/manifest.yml
 ```
 
-# Outputs
+If no files match the globs, `~/.fontist` is not cached (the Fontist installation itself is still cached). To cache fonts installed through the `fonts` input, reference a file that lists them in `cache-dependency-path` or use a manifest file.
 
-- **`fontist-version`:** The version of Fontist that was installed (e.g., `1.10.0`).
-- **`cache-hit`:** Whether Fontist was restored from cache (`true`) or newly downloaded (`false`).
+## Caching behavior
 
-```yaml
-- uses: fontist/setup-fontist@v2
-  id: setup-fontist
-- run: echo "Installed Fontist ${{ steps.setup-fontist.outputs.fontist-version }}"
-```
+1. **Runner tool cache (`$RUNNER_TOOL_CACHE`)** — reused within the same job and on persistent self-hosted runners.
+2. **Workflow cache (installation)** — keyed by Fontist version, operating system and architecture (`fontist-<version>-<os>-<arch>-installation`). Restored in later jobs and workflow runs before falling back to `gem install`.
+3. **Workflow cache (`~/.fontist`)** — keyed by Fontist version, OS, architecture and the hash of `cache-dependency-path`; saved by the action's `post` step.
+
+If cache restore or save fails, the action logs a warning and continues with a fresh installation.
 
 # Recommended permissions
 
-When using this action in your GitHub Actions workflow, it is recommended to set the following `GITHUB_TOKEN` permissions:
+Only repository read access is normally needed:
 
 ```yaml
 permissions:
   contents: read
 ```
 
-If you're using the `cache` feature (enabled by default), you may also need:
-
-```yaml
-permissions:
-  contents: read
-  actions: read  # for cache restore
-  # actions: write  # for cache save (needed in some cases)
-```
+`@actions/cache` uses the runner's cache service token, not `GITHUB_TOKEN`, so no `actions:` permissions are required for caching. To read a private formula repository in the same repository, the default `contents: read` token is sufficient. For private formula repositories in another organization, use a PAT with read access as described above.
 
 # Troubleshooting
 
 ## Ruby version too old
 
-If you see an error like `Ruby 3.2.0+ is required, but found Ruby 3.0.2`, your runner's default Ruby is too old. See the [Prerequisites](#prerequisites) section for details on which runners need `ruby/setup-ruby@v1`.
+If you see `Ruby 3.2.0+ is required, but found Ruby 3.0.2`, your runner's default Ruby is too old. Add `ruby/setup-ruby@v1` with `ruby-version: "3.2"` before this action; see [Prerequisites](#prerequisites).
 
 ## Windows native extension build failures
 
-On Windows runners, you may encounter errors like `Failed to build gem native extension` when installing fontist. This is a known Ruby issue on Windows with certain Ruby versions.
-
-**Workaround:** Install a specific Ruby version before using this action:
+On Windows runners, `gem install fontist` can fail with `Failed to build gem native extension`. Install a specific Ruby version before using this action:
 
 ```yaml
 - uses: ruby/setup-ruby@v1
@@ -251,21 +222,41 @@ On Windows runners, you may encounter errors like `Failed to build gem native ex
 - uses: fontist/setup-fontist@v2
 ```
 
-See [issue #17](https://github.com/fontist/setup-fontist/issues/17) for more details.
+See [issue #17](https://github.com/fontist/setup-fontist/issues/17) for details.
 
 ## Windows ARM not supported
 
-**Windows ARM (`windows-11-arm`) is not currently supported** because [Nokogiri](https://github.com/sparklemotion/nokogiri), a dependency of Fontist, does not provide native gems for Windows ARM. When Nokogiri adds ARM support, this action will work on Windows ARM runners.
+**Windows ARM (`windows-11-arm`) is not currently supported** because [Nokogiri](https://github.com/sparklemotion/nokogiri), a dependency of Fontist, does not provide native gems for Windows ARM. The test workflow includes an experimental Windows ARM job; when it passes, Nokogiri has added Windows ARM support.
 
-**Status:** We test Windows ARM in CI as an experimental job. When it test passes, it know Nokogiri has added Windows ARM support.
+## Private formula repository authentication fails
+
+- Confirm `github-token` has read access to the repository URL. The default `GITHUB_TOKEN` only covers the repository running the workflow.
+- For cross-organization access, pass a PAT (fine-grained **Contents: Read**, or classic `repo` scope).
+- Check the repository URL uses `https://github.com/...` (HTTPS). Token authentication is applied to `https://github.com/` URLs.
+- Malformed `formula-repos` lines are skipped with a warning; each line must contain exactly `NAME URL`.
+
+## Fontist version not found
+
+`fontist-version` is resolved against the versions published on RubyGems. If no version matches, the action lists the latest available version. Check the requested range and retry.
+
+## Cache warnings or misses
+
+- `cache-dependency-path` globs are evaluated in the workspace. If no files match, `~/.fontist` is not cached.
+- Workflow caches are scoped to a branch/ref and key; caches saved on one branch may not be visible to another.
+- Installation cache keys include OS and architecture, so cross-platform caches are intentionally separate.
+- A cache save for an existing key is skipped or logged as informational; this does not affect the job.
+
+## Self-hosted runner and Node.js runtime
+
+This action declares `using: node24`. Update self-hosted runners to version 2.328.0 or later (GitHub Enterprise Server 3.16 or later). Older runners that cannot run Node 24 actions will fail before the action starts.
 
 # Development
 
-This action is built with [Bun](https://bun.sh/) but runs on Node.js 20.
+This action is built with [Bun](https://bun.sh/) and runs on the Node.js 24 runtime (`using: node24` in `action.yml`). Node.js 24 is used for type checking and unit tests. The Bun version is pinned to `1.5.0` through `packageManager` in `package.json`, and dependencies are locked in `bun.lock`. `package-lock.json` is kept in sync for npm tooling; `bun.lock` is authoritative for builds.
 
 ```bash
-# Install dependencies
-bun install
+# Install dependencies (locked)
+bun install --frozen-lockfile
 
 # Build the action (compiles src/main.ts and src/post.ts to dist/)
 bun run build
@@ -273,13 +264,26 @@ bun run build
 # Type check
 bun run lint
 
-# Format code
+# Run unit tests
+bun run test
+
+# Validate action.yml metadata for GitHub Marketplace
+bun run validate:action
+
+# Check formatting
+bun run format:check
+
+# Format source files
 bun run format
 ```
 
-**Testing:** Tests are run via GitHub Actions. Open a PR to trigger test runs across ubuntu-latest and macos-latest runners.
+`bun run build` is deterministic: `scripts/build.mjs` defines `__dirname` for bundled CommonJS dependencies so local checkout paths never appear in `dist/`, and fails if any machine-specific path leaks into the committed bundles. The compiled `dist/main.js` and `dist/post.js` files are committed to the repository; CI rebuilds them from source and fails if `dist/` is stale.
 
-Note: Since [Bun doesn't support Windows yet](https://github.com/oven-sh/bun/issues/43), we can't run `bun build` on Windows runners. However, the action still works on Windows since Bun is only used for the build step; it runs using Node.js via `using: node20`.
+**Testing:** Tests run in GitHub Actions on `.github/workflows/test-action.yml` across Ubuntu, macOS and Windows runners. The workflow validates metadata and workflows (`actionlint`, `zizmor`), verifies the committed `dist/` bundle, exercises fresh installs, tool-cache hits, cross-job workflow cache restores, cache-disabled mode, the `fonts` input, private formula repositories and error paths. Open a pull request to trigger the full matrix.
+
+# Support
+
+See [SUPPORT.md](SUPPORT.md) for how to get help. Report security issues privately as described in [SECURITY.md](SECURITY.md).
 
 # License
 
