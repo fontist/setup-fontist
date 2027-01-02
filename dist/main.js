@@ -69083,7 +69083,7 @@ async function installFontist(version, installCacheDir) {
 
 ` + `  - uses: ruby/setup-ruby@v1
 ` + `    with:
-` + `      ruby-version: "3.4"
+` + `      ruby-version: "4.1"
 
 ` + `See https://github.com/fontist/setup-fontist/issues/17 for more details.`;
     } else if (message.includes("conflicting dependencies") || message.includes("Gem::DependencyResolutionError")) {
@@ -69092,7 +69092,7 @@ async function installFontist(version, installCacheDir) {
 
 ` + `  - uses: ruby/setup-ruby@v1
 ` + `    with:
-` + `      ruby-version: "3.4"
+` + `      ruby-version: "4.1"
 `;
     } else {
       helpMessage += `Please ensure Ruby and build tools are properly installed.`;
