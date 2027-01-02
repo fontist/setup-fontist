@@ -135,15 +135,15 @@ jobs:
       matrix:
         include:
           - os: ubuntu-22.04
-            ruby-version: "3.3"
+            ruby-version: "4.1"
           - os: ubuntu-24.04
-            ruby-version: "3.3"
+            ruby-version: "4.1"
           - os: ubuntu-24.04-arm
-            ruby-version: "3.3"
+            ruby-version: "4.1"
           - os: windows-latest
-            ruby-version: "3.4"
+            ruby-version: "4.1"
           - os: windows-2022
-            ruby-version: "3.4"
+            ruby-version: "4.1"
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out repository
@@ -203,7 +203,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          ruby-version: "3.4"
+          ruby-version: "4.1"
       - name: Install Fontist
         uses: ./
         with:
@@ -239,7 +239,7 @@ jobs:
         if: runner.os == 'Windows'
         uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          ruby-version: "3.4"
+          ruby-version: "4.1"
       - name: Install Fontist and fonts from multiline input
         uses: ./
         with:

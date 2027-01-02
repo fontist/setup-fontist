@@ -176,7 +176,7 @@ async function installFontist(
         `Try installing a specific Ruby version first:\n\n` +
         `  - uses: ruby/setup-ruby@v1\n` +
         `    with:\n` +
-        `      ruby-version: "3.4"\n\n` +
+        `      ruby-version: "4.1"\n\n` +
         `See https://github.com/fontist/setup-fontist/issues/17 for more details.`;
     } else if (
       message.includes("conflicting dependencies") ||
@@ -187,7 +187,7 @@ async function installFontist(
         `Try installing a newer Ruby version first:\n\n` +
         `  - uses: ruby/setup-ruby@v1\n` +
         `    with:\n` +
-        `      ruby-version: "3.4"\n`;
+        `      ruby-version: "4.1"\n`;
     } else {
       helpMessage += `Please ensure Ruby and build tools are properly installed.`;
     }

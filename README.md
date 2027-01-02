@@ -219,7 +219,7 @@ On Windows runners, `gem install fontist` can fail with `Failed to build gem nat
 ```yaml
 - uses: ruby/setup-ruby@v1
   with:
-    ruby-version: "3.4"
+    ruby-version: "4.1"
 - uses: fontist/setup-fontist@v2
 ```
 
